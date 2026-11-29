@@ -1,366 +1,273 @@
-# ==============================================================================
-# Project: Departmental Book Lending & Library Tracker
-# Course: Introduction to Python Programming
-# Description: A beginner-friendly console-based library system to manage,
-#              issue, return, and search books using standard Python concepts.
-# ==============================================================================
 
-# Global tuple to store fixed book availability statuses
-STATUS_OPTIONS = ("Available", "Issued")
+# Departmental Book Lending & Library Tracker
 
-# Global filename for persistent CSV storage
-CSV_FILENAME = "library_catalog.csv"
+status = ("Available", "Issued")
+file_name = "library_catalog.csv"
 
-# Global dictionary to hold all book records in memory.
-# Key: Book Code (String)
-# Value: Dictionary containing title, author, status, and borrower
-library_data = {}
+books = {}
 
 
-def load_books_from_csv():
-    """
-    Reads records from the CSV file and populates the library_data dictionary.
-    Demonstrates file handling (reading), string split/strip, and try-except-finally.
-    """
-    file_handle = None
+# 1. Load Books
+def load_books():
+
+    file = None
+
     try:
-        file_handle = open(CSV_FILENAME, "r")
-        lines = file_handle.readlines()
-        
-        # Clear existing dictionary before loading
-        library_data.clear()
-        
-        # Skip header row if file is not empty
-        is_first_line = True
-        for line in lines:
-            if is_first_line:
-                is_first_line = False
-                continue
-            
-            cleaned_line = line.strip()
-            # Skip empty lines
-            if cleaned_line == "":
-                continue
-            
-            # Split line by comma to get individual fields
-            fields = cleaned_line.split(",")
-            if len(fields) >= 5:
-                book_code = fields[0].strip()
-                title = fields[1].strip()
-                author = fields[2].strip()
-                status = fields[3].strip()
-                borrower = fields[4].strip()
-                
-                # Store record in dictionary
-                library_data[book_code] = {
-                    "title": title,
-                    "author": author,
-                    "status": status,
-                    "borrower": borrower
+        file = open(file_name, "r")
+
+        lines = file.readlines()
+
+        for line in lines[1:]:
+
+            data = line.strip().split(",")
+
+            if len(data) == 5:
+
+                code = data[0]
+
+                books[code] = {
+                    "title": data[1],
+                    "author": data[2],
+                    "status": data[3],
+                    "borrower": data[4]
                 }
-                
+
     except FileNotFoundError:
-        # If file does not exist initially, create it with a header
-        save_books_to_csv()
-    except Exception as error:
-        print(f"Error while loading catalog: {error}")
+        save_books()
+
+    except Exception as e:
+        print("Error:", e)
+
     finally:
-        # Guarantee that file is closed if it was opened
-        if file_handle is not None:
-            file_handle.close()
+        if file is not None:
+            file.close()
 
 
-def save_books_to_csv():
-    """
-    Writes all records from the library_data dictionary back into the CSV file.
-    Demonstrates file handling (writing), dictionary iteration, and try-except-finally.
-    """
-    file_handle = None
+# 2. Save Books
+def save_books():
+
+    file = None
+
     try:
-        file_handle = open(CSV_FILENAME, "w")
-        # Write CSV header row
-        file_handle.write("Book Code,Title,Author,Status,Borrower\n")
-        
-        # Iterate over dictionary and write each book record
-        for book_code, details in library_data.items():
-            row = f"{book_code},{details['title']},{details['author']},{details['status']},{details['borrower']}\n"
-            file_handle.write(row)
-    except Exception as error:
-        print(f"Error while saving catalog: {error}")
+        file = open(file_name, "w")
+
+        file.write("Code,Title,Author,Status,Borrower\n")
+
+        for code, book in books.items():
+
+            file.write(
+                code + "," +
+                book["title"] + "," +
+                book["author"] + "," +
+                book["status"] + "," +
+                book["borrower"] + "\n"
+            )
+
+    except Exception as e:
+        print("Error:", e)
+
     finally:
-        # Guarantee that file is closed if it was opened
-        if file_handle is not None:
-            file_handle.close()
+        if file is not None:
+            file.close()
 
 
-def register_new_book():
-    """
-    Registers a new book in the library system.
-    Validates input fields, checks for duplicate book codes, and saves to CSV.
-    """
-    print("\n--- Register New Book ---")
-    book_code = input("Enter Book Code / ISBN: ").strip()
-    if book_code == "":
-        print("Error: Book Code cannot be empty.")
+# 3. Add Book
+def add_book():
+
+    code = input("Enter Book Code: ").strip()
+
+    if code in books:
+        print("Book already exists.")
         return
 
-    # Check for duplicate book code in dictionary
-    if book_code in library_data:
-        print(f"Error: A book with code '{book_code}' already exists.")
-        return
+    title = input("Enter Title: ").strip()
+    author = input("Enter Author: ").strip()
 
-    title = input("Enter Book Title: ").strip()
-    if title == "":
-        print("Error: Book Title cannot be empty.")
-        return
-
-    author = input("Enter Author Name: ").strip()
-    if author == "":
-        print("Error: Author Name cannot be empty.")
-        return
-
-    # Add new book with default status "Available" (from tuple) and borrower "None"
-    library_data[book_code] = {
+    books[code] = {
         "title": title,
         "author": author,
-        "status": STATUS_OPTIONS[0],
-        "borrower": "None"
+        "status": status[0],
+        "borrower": ""
     }
 
-    # Persist changes to CSV file
-    save_books_to_csv()
-    print(f"Success: Book '{title}' (Code: {book_code}) has been registered successfully!")
+    save_books()
+
+    print("Book added successfully!")
 
 
-def view_all_books():
-    """
-    Displays all registered books in a tabular format.
-    Shows an appropriate message if the library is empty.
-    """
-    print("\n--- Library Catalog ---")
-    if len(library_data) == 0:
-        print("No books found in the library catalog.")
+# 4. View Books
+def view_books():
+
+    if len(books) == 0:
+        print("No books found.")
         return
 
-    print("-" * 85)
-    print(f"{'Code':<10} | {'Title':<25} | {'Author':<20} | {'Status':<12} | {'Borrower':<12}")
-    print("-" * 85)
+    for code, book in books.items():
 
-    for book_code, details in library_data.items():
-        print(f"{book_code:<10} | {details['title']:<25} | {details['author']:<20} | {details['status']:<12} | {details['borrower']:<12}")
-    print("-" * 85)
+        print("\nBook Code:", code)
+        print("Title:", book["title"])
+        print("Author:", book["author"])
+        print("Status:", book["status"])
+        print("Borrower:", book["borrower"])
 
 
+# 5. Issue Book
 def issue_book():
-    """
-    Issues an available book to a student.
-    Validates existence, current status, and borrower name.
-    """
-    print("\n--- Issue Book ---")
-    book_code = input("Enter Book Code to issue: ").strip()
-    if book_code == "":
-        print("Error: Book Code cannot be empty.")
+
+    code = input("Enter Book Code: ").strip()
+
+    if code not in books:
+        print("Book not found.")
         return
 
-    # Check if book exists in dictionary
-    if book_code not in library_data:
-        print(f"Error: Book with code '{book_code}' not found.")
+    if books[code]["status"] == status[1]:
+        print("Book already issued.")
         return
 
-    book = library_data[book_code]
+    borrower = input("Enter Student Name: ").strip()
 
-    # Check if book is already issued
-    if book["status"] == STATUS_OPTIONS[1]:
-        print(f"Error: Book '{book['title']}' is already issued to {book['borrower']}.")
-        return
+    books[code]["status"] = status[1]
+    books[code]["borrower"] = borrower
 
-    borrower_name = input("Enter Student / Borrower Name: ").strip()
-    if borrower_name == "":
-        print("Error: Borrower name cannot be empty.")
-        return
+    save_books()
 
-    # Update status to Issued and set borrower name
-    book["status"] = STATUS_OPTIONS[1]
-    book["borrower"] = borrower_name
-
-    save_books_to_csv()
-    print(f"Success: Book '{book['title']}' has been issued to '{borrower_name}'.")
+    print("Book issued successfully!")
 
 
+# 6. Return Book
 def return_book():
-    """
-    Returns an issued book back to the library.
-    Validates existence and ensures book is currently issued before returning.
-    """
-    print("\n--- Return Book ---")
-    book_code = input("Enter Book Code to return: ").strip()
-    if book_code == "":
-        print("Error: Book Code cannot be empty.")
+
+    code = input("Enter Book Code: ").strip()
+
+    if code not in books:
+        print("Book not found.")
         return
 
-    # Check if book exists in dictionary
-    if book_code not in library_data:
-        print(f"Error: Book with code '{book_code}' not found.")
-        return
+    books[code]["status"] = status[0]
+    books[code]["borrower"] = ""
 
-    book = library_data[book_code]
+    save_books()
 
-    # Check if book is currently available (not issued)
-    if book["status"] == STATUS_OPTIONS[0]:
-        print(f"Error: Book '{book['title']}' is already available and has not been issued.")
-        return
-
-    previous_borrower = book["borrower"]
-    # Reset status to Available and borrower to "None"
-    book["status"] = STATUS_OPTIONS[0]
-    book["borrower"] = "None"
-
-    save_books_to_csv()
-    print(f"Success: Book '{book['title']}' returned successfully from '{previous_borrower}'.")
+    print("Book returned successfully!")
 
 
+# 7. Delete Book
 def delete_book():
-    """
-    Deletes a book from the library catalog using its unique book code.
-    Prompts the user for confirmation before deletion.
-    """
-    print("\n--- Delete Book ---")
-    book_code = input("Enter Book Code to delete: ").strip()
-    if book_code == "":
-        print("Error: Book Code cannot be empty.")
-        return
 
-    # Check if book exists
-    if book_code not in library_data:
-        print(f"Error: Book with code '{book_code}' not found.")
-        return
+    code = input("Enter Book Code: ").strip()
 
-    book = library_data[book_code]
-    confirm = input(f"Are you sure you want to delete '{book['title']}' (Code: {book_code})? (yes/no): ").strip().lower()
+    if code in books:
 
-    if confirm == "yes":
-        del library_data[book_code]
-        save_books_to_csv()
-        print(f"Success: Book '{book['title']}' (Code: {book_code}) has been deleted.")
+        del books[code]
+
+        save_books()
+
+        print("Book deleted successfully!")
+
     else:
-        print("Deletion cancelled.")
+        print("Book not found.")
 
 
+# 8. Search Book
 def search_books():
-    """
-    Searches for books by matching a keyword against title or author name.
-    Demonstrates list usage to collect matching items and string .lower() for case-insensitive matching.
-    """
-    print("\n--- Search Books ---")
-    search_keyword = input("Enter search keyword (Title or Author): ").strip().lower()
 
-    if search_keyword == "":
-        print("Error: Search keyword cannot be empty.")
-        return
+    keyword = input("Enter Title or Author: ").lower()
 
-    # Use a list to store matching book records
-    matching_books = []
+    found = []
 
-    for book_code, details in library_data.items():
-        title_lower = details["title"].lower()
-        author_lower = details["author"].lower()
+    for code, book in books.items():
 
-        # Check for partial keyword match
-        if search_keyword in title_lower or search_keyword in author_lower:
-            # Append code and details to matching list
-            matching_books.append((book_code, details))
+        if keyword in book["title"].lower() or keyword in book["author"].lower():
+            found.append(code)
 
-    # Display results
-    if len(matching_books) == 0:
-        print(f"No books found matching '{search_keyword}'.")
+    if len(found) == 0:
+        print("Book not found.")
+
     else:
-        print(f"\nFound {len(matching_books)} matching book(s):")
-        print("-" * 85)
-        print(f"{'Code':<10} | {'Title':<25} | {'Author':<20} | {'Status':<12} | {'Borrower':<12}")
-        print("-" * 85)
-        for book_code, details in matching_books:
-            print(f"{book_code:<10} | {details['title']:<25} | {details['author']:<20} | {details['status']:<12} | {details['borrower']:<12}")
-        print("-" * 85)
+        for code in found:
+
+            print("Book Code:", code)
+            print("Title:", books[code]["title"])
+            print("Author:", books[code]["author"])
+            print("Status:", books[code]["status"])
 
 
-def view_statistics():
-    """
-    Calculates and displays summary statistics of the library.
-    Demonstrates set usage to track unique active borrowers.
-    """
-    print("\n--- Library Statistics ---")
-    total_books = len(library_data)
+# 9. Statistics
+def statistics():
 
-    available_count = 0
-    issued_count = 0
-    # Use a set to collect unique active borrower names
-    active_borrowers = set()
+    available = 0
+    issued = 0
+    borrowers = []
 
-    for details in library_data.values():
-        if details["status"] == STATUS_OPTIONS[0]:
-            available_count += 1
-        elif details["status"] == STATUS_OPTIONS[1]:
-            issued_count += 1
-            borrower = details["borrower"]
-            if borrower != "None" and borrower != "":
-                active_borrowers.add(borrower)
+    for book in books.values():
 
-    print(f"Total Number of Books          : {total_books}")
-    print(f"Available Books                : {available_count}")
-    print(f"Issued Books                   : {issued_count}")
-    print(f"Number of Unique Active Borrowers: {len(active_borrowers)}")
+        if book["status"] == status[0]:
+            available += 1
 
-    if len(active_borrowers) > 0:
-        print("Active Borrowers               : " + ", ".join(sorted(active_borrowers)))
-    else:
-        print("Active Borrowers               : None")
+        else:
+            issued += 1
+
+            if book["borrower"] not in borrowers:
+                borrowers.append(book["borrower"])
+
+    print("Total Books:", len(books))
+    print("Available Books:", available)
+    print("Issued Books:", issued)
+    print("Active Borrowers:", len(borrowers))
 
 
+# 10. Main Menu
 def main():
-    """
-    Main controller function that initializes the application and runs the interactive menu loop.
-    Demonstrates while loop, try-except for input validation, and conditional branches.
-    """
-    # Load catalog from CSV at startup
-    load_books_from_csv()
+
+    load_books()
 
     while True:
-        print("\n" + "=" * 40)
-        print(" DEPARTMENTAL LIBRARY TRACKER")
-        print("=" * 40)
-        print("1. Register New Book")
-        print("2. View All Books")
+
+        print("\n===== DEPARTMENTAL LIBRARY =====")
+        print("1. Add Book")
+        print("2. View Books")
         print("3. Issue Book")
         print("4. Return Book")
         print("5. Delete Book")
-        print("6. Search Books")
-        print("7. View Library Statistics")
+        print("6. Search Book")
+        print("7. Statistics")
         print("8. Exit")
-        print("=" * 40)
 
-        choice = input("Enter your choice: ").strip()
+        try:
 
-        if choice == "1":
-            register_new_book()
-        elif choice == "2":
-            view_all_books()
-        elif choice == "3":
-            issue_book()
-        elif choice == "4":
-            return_book()
-        elif choice == "5":
-            delete_book()
-        elif choice == "6":
-            search_books()
-        elif choice == "7":
-            view_statistics()
-        elif choice == "8":
-            print("\nThank you for using Departmental Library Tracker. Goodbye!")
-            break
-        else:
-            print("Invalid choice! Please enter a number between 1 and 8.")
+            choice = int(input("Enter Choice: "))
 
+            if choice == 1:
+                add_book()
 
-# Entry point of the script
-if __name__ == "__main__":
-    main()
+            elif choice == 2:
+                view_books()
+
+            elif choice == 3:
+                issue_book()
+
+            elif choice == 4:
+                return_book()
+
+            elif choice == 5:
+                delete_book()
+
+            elif choice == 6:
+                search_books()
+
+            elif choice == 7:
+                statistics()
+
+            elif choice == 8:
+                print("Thank you!")
+                break
+
+            else:
+                print("Invalid choice.")
+
+        except ValueError:
+            print("Please enter a number.")
+
+        except Exception as e:
+            print("Error:", e)
+
